@@ -49,8 +49,8 @@ function header(s: SessionState): string {
   const cp = s.checkpoint ? ` · log checkpoint ${s.checkpoint.index}` : '';
   if (multi) {
     const open = Date.now() / 1000 < config.closes;
-    return `<h1>${esc(ELECTION.title)}</h1><p class="muted">${open ? 'open until' : 'closed'} ${when(config.closes)}${cp}</p>
-    <div class="card warn"><strong>A count of people, beside the count of coins.</strong> These are the five questions of the Zcash coinholder poll of 16 to 30 November 2026, word for word. Here every person has one vote, whatever they hold. This poll is unofficial and decides nothing. The number of voters stays hidden until the close. <a href="../why/">Why</a>.</div>`;
+    return `<h1>${esc(ELECTION.title)}</h1><p class="muted">${open ? `open until ${when(config.closes)}` : `<strong class="closedtag">Voting is closed</strong> since ${when(config.closes)}`}${cp}</p>
+    <div class="card warn"><strong>A count of people, beside the count of coins.</strong> These are the five questions of the Zcash coinholder poll of 16 to 30 November 2026, word for word. Here every person has one vote, whatever they hold. This poll is unofficial and decides nothing. ${open ? 'The number of voters stays hidden until the close.' : 'Voting is over: the results are below.'} <a href="../why/">Why</a>.</div>`;
   }
   const p = s.poll;
   const title = p ? esc(p.title) : config.name;
@@ -313,6 +313,8 @@ async function main() {
     const s = session.state();
     const closed = multi ? closedNow() : s.pollStatus === 'closed';
     if (closed !== pollClosed) { pollClosed = closed; renderAudit(); }
+    // A closed poll takes no ballot: the page is its results, and the navigation says so.
+    if (closed) { const cta = document.querySelector('nav.main a.cta'); if (cta) cta.textContent = 'Results'; document.title = `Results · ${config.name}`; }
     if (multi && !closed && !closeTimer) closeTimer = setTimeout(() => { closeTimer = null; render(); }, Math.max(0, config.closes * 1000 - Date.now()) + 1500);
     // The close is a moment, not an event: re-render then, so the page and the audit follow it.
     if (s.poll && s.pollStatus === 'open' && !closeTimer) closeTimer = setTimeout(() => { closeTimer = null; render(); }, Math.max(0, s.poll.closes * 1000 - session.serverNow()) + 1500);
@@ -324,7 +326,7 @@ async function main() {
     if (s.phase === 'loading') booth += `<p class="muted">Reading the ledger's setup from the mirror and checking it against the pinned key…</p>`;
 
     // 1. No key: register (scan) or restore.
-    if (s.phase === 'no-key' || s.phase === 'unregistered' || s.phase === 'registering') {
+    if (!closed && (s.phase === 'no-key' || s.phase === 'unregistered' || s.phase === 'registering')) {
       if (pending?.kind === 'scan') {
         booth += `<div class="phase"><h2>Prove you are one person</h2><p>${esc(pending.text)}</p>
           ${pending.url ? `<div class="qr"><canvas id="qr"></canvas></div>
@@ -369,14 +371,14 @@ async function main() {
     }
 
     // 2. Ready: vote, or show the receipt / the result.
-    if (multi && s.phase === 'joining') booth += `<div class="phase"><h2>Registration confirmed</h2><p class="muted">It is being published in the public log: the ballot appears here by itself in a minute or two, no reload needed.</p></div>`;
+    if (multi && !closed && s.phase === 'joining') booth += `<div class="phase"><h2>Registration confirmed</h2><p class="muted">It is being published in the public log: the ballot appears here by itself in a minute or two, no reload needed.</p></div>`;
     if (multi && s.phase === 'ready') {
       if (!swept && !sweeping) void sweep();
       booth += ballotForm(s);
     }
     if (!multi && (s.phase === 'ready' || s.phase === 'joining')) {
       const b = s.ballot;
-      if (s.phase === 'joining') booth += `<div class="phase"><h2>Registration confirmed</h2><p class="muted">It is being published in the public log: the ballot form appears here by itself in a minute or two, no reload needed.</p></div>`;
+      if (s.phase === 'joining' && !closed) booth += `<div class="phase"><h2>Registration confirmed</h2><p class="muted">It is being published in the public log: the ballot form appears here by itself in a minute or two, no reload needed.</p></div>`;
       if (s.phase === 'joining') {
         // Not in the tree yet: no ballot can prove membership.
       } else if (b.state === 'idle' && s.pollStatus === 'open' && s.kind && s.poll) {
@@ -432,7 +434,14 @@ async function main() {
     const steps = ['Passport', 'Recovery code', 'Registration', 'Ballot'];
     const wordsNow = s.key?.hasWords ? session.words() : null;
     body += '<!--result-->';
-    body += `<section class="booth">
+    if (closed) {
+      body += booth || wordsNow ? `<section class="booth">
+      <div class="booth-head"><span class="booth-title">Your ballot on this device</span>
+        ${wordsNow ? `<button class="btn secondary small" id="showwords">${showWords ? 'Hide the recovery code' : 'My recovery code'}</button>` : ''}</div>
+      ${showWords && wordsNow ? `<div class="wordsbox"><p><strong>Your recovery code.</strong> These 12 words restore your key on another device. Anyone who has them can vote in your place and see which ballots are yours. Keep them private.</p>
+        <ol class="words">${wordsNow.split(' ').map((w) => `<li>${esc(w)}</li>`).join('')}</ol></div>` : ''}
+      ${booth}</section>` : '';
+    } else body += `<section class="booth">
       <div class="booth-head"><span class="booth-title">Voting booth</span>
         ${wordsNow ? `<button class="btn secondary small" id="showwords">${showWords ? 'Hide the recovery code' : 'My recovery code'}</button>` : ''}</div>
       <ol class="bsteps">${steps.map((n, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''}"><span>${i + 1 < step ? '✓' : i + 1}</span>${n}</li>`).join('')}</ol>
@@ -455,8 +464,8 @@ async function main() {
         result = got.length
           ? `<section class="result-hero"><p class="rtag">Results</p>${same ? `<p class="headline"><span class="big">${counts[0]}</span> ${counts[0] === 1 ? 'person' : 'persons'} voted</p>` : ''}
             ${got.map((id) => resultHtml(verdict(id), QUESTIONS[id]?.title ?? `Poll ${id}`, !same)).join('')}
-            <p class="muted">One passport, one voice; the poll closed ${when(config.closes)}.</p><p class="center"><a class="btn" href="#audit">Audit the vote in this browser</a></p></section>`
-          : `<section class="result-hero wait"><p class="rtag">Closed</p><p class="muted">The poll closed ${when(config.closes)}. The results appear here once the drand round is published and the ballots opened.</p></section>`;
+            <p class="muted">One passport, one voice. Voting closed ${when(config.closes)}; no ballot is taken after that.</p><p class="center"><a class="btn" href="#audit">Audit the vote in this browser</a></p></section>`
+          : `<section class="result-hero wait"><p class="rtag">Closed</p><p class="muted">Voting closed ${when(config.closes)}; no ballot is taken after that. The results appear here once the drand round is published and the ballots opened.</p></section>`;
       }
     } else if (t && t.results.type === 'choice' && s.poll) {
       const r = t.results;
@@ -605,7 +614,8 @@ async function main() {
   render();
   if (multi && closedNow()) void sweep();
   const circuit = multi ? ELECTION.circuit : session.state().poll?.circuit.name;
-  if (circuit) prover.warm(circuit).then(() => console.info('isoloir: prover warm'), (e) => console.warn('isoloir: prover warm failed', e));
+  // A closed poll proves nothing: the prover's files are not fetched.
+  if (circuit && !(multi ? closedNow() : session.state().pollStatus === 'closed')) prover.warm(circuit).then(() => console.info('isoloir: prover warm'), (e) => console.warn('isoloir: prover warm failed', e));
 }
 
 main().catch((e) => { h(`<h1>Vote</h1>${errorBox(e)}<p class="muted">Reload the page; if it persists, the mirror or the relays may be unreachable from your network.</p>`); console.error(e); });

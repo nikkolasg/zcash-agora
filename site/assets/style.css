@@ -171,3 +171,4 @@ footer.bottom a { color: inherit; }
 .poll .actions { margin: .2rem 0 .8rem; }
 .poll .actions .btn { margin: 0 .4rem .5rem 0; }
 .poll .muted { margin: 0; font-size: .95rem; }
+[hidden] { display: none !important; }

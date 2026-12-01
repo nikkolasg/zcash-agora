@@ -19,7 +19,7 @@ def anim(m):
     return (root / "assets" / "anim" / f"{m.group(1)}.html").read_text()
 for src in root.rglob("index.src.html"):
     if "app" in src.parts: continue
-    html = src.read_text().replace("{{header}}", header).replace("{{footer}}", footer).replace("{{base}}", base)
+    html = src.read_text().replace("{{header}}", header).replace("{{footer}}", footer).replace("{{base}}", base).replace("{{closes}}", str(cfg.get("closes", "")))
     html = re.sub(r"\{\{anim:([a-z-]+)\}\}", anim, html)
     html = html.replace("{{measure}}", note)
     if measured:
