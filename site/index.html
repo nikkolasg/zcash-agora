@@ -14,7 +14,7 @@
 <body>
 <header class="top"><div class="wrap wide">
   <a class="brand" href=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3h8M9 3v2.5a3 3 0 0 0 6 0V3M7 8h10l1 10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2l1-10z"/><path d="M12 11v5" stroke="var(--accent)"/></svg>Zcash Agora</a>
-  <nav class="main">
+  <nav class="main" data-closes="1796083140">
     <a class="cta" href="vote/" data-umami-event="go-vote">Vote</a>
     <a href="why/">Why</a>
     <a href="how-it-works/">How it works</a>
@@ -41,8 +41,8 @@
       <li>Do you support maintaining ZCG's existing funding and operations?</li>
       <li>Assuming it can be done safely in a network upgrade, do you support reducing Zcash's target block time from 25 seconds to 20 seconds?</li>
     </ol>
-    <dl class="dates"><div><dt>Voting closes</dt><dd>30 November 2026, 23:59 UTC</dd></div><div><dt>Results</dt><dd>Published here at the close</dd></div></dl>
-    <p class="actions"><a class="btn" href="vote/" data-umami-event="go-vote">Register and vote</a> <a class="btn secondary" href="how-it-works/">How it works</a></p>
+    <dl class="dates"><div><dt data-open>Voting closes</dt><dt data-closed hidden>Voting closed</dt><dd>30 November 2026, 23:59 UTC</dd></div><div><dt>Results</dt><dd data-open>Published here at the close</dd><dd data-closed hidden>Published: every ballot is open and counted</dd></div></dl>
+    <p class="actions"><a class="btn" href="vote/" data-open data-umami-event="go-vote">Register and vote</a><a class="btn" href="vote/" data-closed hidden data-umami-event="go-vote">See the results</a> <a class="btn secondary" href="how-it-works/">How it works</a></p>
     <p class="muted">This count is unofficial and decides nothing. It shows how many people stand behind each answer, beside the count of coins.</p>
   </section>
 </div>

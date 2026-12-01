@@ -54,3 +54,4 @@ details { margin: .8rem 0; } summary { cursor: pointer; color: var(--ink-2); }
 .result-hero .bar > span { background: var(--people); }
 .result-hero .slot.blank .bar > span { background: var(--muted); }
 .result-hero .slot.blank { color: var(--ink-2); }
+.closedtag { color: var(--ink); }
